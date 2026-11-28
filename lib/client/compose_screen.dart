@@ -21,12 +21,19 @@ class ComposeScreen extends StatefulWidget {
   /// [ComposeMode.forward] to prefill recipient/subject.
   final Message? originalMessage;
 
+  /// Optional AI-drafted body text (from `ReplyAgent.draftReply`) to seed the
+  /// body field with, e.g. for the "read" AI-reply pill mode. When omitted,
+  /// the body field falls back to the usual mode-based default (empty for
+  /// reply/new, the forwarded-message quote for forward).
+  final String? prefilledBody;
+
   const ComposeScreen({
     super.key,
     required this.db,
     required this.accountId,
     required this.mode,
     this.originalMessage,
+    this.prefilledBody,
   });
 
   @override
@@ -81,7 +88,9 @@ class _ComposeScreenState extends State<ComposeScreen> {
     _toController = TextEditingController(text: initialTo);
     _ccController = TextEditingController();
     _subjectController = TextEditingController(text: initialSubject);
-    _bodyController = TextEditingController(text: initialBody);
+    _bodyController = TextEditingController(
+      text: widget.prefilledBody ?? initialBody,
+    );
   }
 
   @override
