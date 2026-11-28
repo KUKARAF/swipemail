@@ -23,7 +23,7 @@ capability from day one.
 **Drift** (sqlite) stores:
 - `accounts` — email, IMAP/SMTP host+port, app password (reference into secure storage, not the raw secret)
 - `messages` — cached IMAP message metadata + category + confidence + llm model used
-- `categories` — the fixed default set (spam, sales_pitch, friends, event, billing_info, account_info) plus user-defined important topics
+- `categories` — the fixed default set (spam, sales_pitch, friends, event, billing_info, account_info, taxes) plus user-defined important topics
 - `topics` — user-created important topics: name, trigger description, `active` bool, `archived_at`
 - `favorite_contacts` — email address, display name, bias category
 - `prompt_adjustments` — learned few-shot corrections from swipe-left "what should this be instead" flow, keyed by category/topic

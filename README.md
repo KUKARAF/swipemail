@@ -17,7 +17,7 @@ automatically on every push to `main` — add this repo in Obtainium to get upda
   verification/CASA process, full read/label/archive/send access.
 - **Decision model.** Every new email is categorized by an LLM (default
   categories: spam, sales pitch, friends, event, billing info, account
-  info/new login) via a LiteLLM gateway. Default model `qwen3.6-27b`;
+  info/new login, taxes) via a LiteLLM gateway. Default model `qwen3.6-27b`;
   `mammoth-1`, `claude-haiku`, and `qwen4-max` are one tap away, or bring any model.
 - **Swipe triage.** Right = trust the category. Left = tell the agent what
   it should have been. Up = turn this sender into a favorite contact or

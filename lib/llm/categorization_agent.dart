@@ -16,6 +16,7 @@ const List<String> fixedCategories = [
   'event',
   'billing_info',
   'account_info',
+  'taxes',
 ];
 
 /// Result of a categorization decision, regardless of whether it was
