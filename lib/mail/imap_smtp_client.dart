@@ -35,7 +35,7 @@ class MailClient {
     await imapClient.selectMailboxByPath(folder);
     final result = await imapClient.fetchRecentMessages(
       messageCount: count,
-      criteria: '(FLAGS ENVELOPE BODY.PEEK[])',
+      criteria: '(UID FLAGS ENVELOPE BODY.PEEK[])',
     );
     return result.messages;
   }

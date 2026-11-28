@@ -65,7 +65,12 @@ class InboxSyncService {
                   tbl.accountId.equals(accountId) & tbl.uid.equals(uid)))
             .getSingleOrNull();
         if (existing != null) {
-          // Already cached, skip to avoid duplicates.
+          // Already cached. If a prior categorization attempt failed
+          // (e.g. transient LLM error), retry it instead of leaving the
+          // message stuck as uncategorized forever.
+          if (existing.category == null) {
+            await categorizeAndStore(db, existing.id);
+          }
           continue;
         }
 

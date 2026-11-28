@@ -2,6 +2,7 @@ import 'package:drift/drift.dart' show OrderingTerm;
 import 'package:flutter/material.dart';
 
 import '../core/db/app_database.dart';
+import '../llm/model_settings_screen.dart';
 import '../mail/inbox_sync_service.dart';
 import '../triage/favorites/favorites_screen.dart';
 import '../triage/swipe_deck/triage_deck_screen.dart';
@@ -119,6 +120,17 @@ class _InboxScreenState extends State<InboxScreen> {
               Navigator.of(context).push(
                 MaterialPageRoute(
                   builder: (_) => FavoritesScreen(db: widget.db),
+                ),
+              );
+            },
+          ),
+          IconButton(
+            tooltip: 'AI model settings',
+            icon: const Icon(Icons.smart_toy_outlined),
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => ModelSettingsScreen(database: widget.db),
                 ),
               );
             },
