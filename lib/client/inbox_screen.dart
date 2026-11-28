@@ -6,6 +6,8 @@ import '../mail/inbox_sync_service.dart';
 import '../triage/favorites/favorites_screen.dart';
 import '../triage/swipe_deck/triage_deck_screen.dart';
 import '../triage/topics/topics_screen.dart';
+import 'compose_screen.dart';
+import 'thread_screen.dart';
 
 /// Simple cached-message list for a single account, with pull-to-refresh
 /// IMAP sync via [InboxSyncService].
@@ -54,6 +56,21 @@ class _InboxScreenState extends State<InboxScreen> {
       appBar: AppBar(
         title: const Text('Inbox'),
         actions: [
+          IconButton(
+            tooltip: 'Compose',
+            icon: const Icon(Icons.edit_outlined),
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => ComposeScreen(
+                    db: widget.db,
+                    accountId: widget.accountId,
+                    mode: ComposeMode.new_,
+                  ),
+                ),
+              );
+            },
+          ),
           IconButton(
             tooltip: 'Important topics',
             icon: const Icon(Icons.label_outline),
@@ -112,6 +129,16 @@ class _InboxScreenState extends State<InboxScreen> {
                       itemBuilder: (context, index) {
                         final message = _messages[index];
                         return ListTile(
+                          onTap: () {
+                            Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) => ThreadScreen(
+                                  db: widget.db,
+                                  messageId: message.id,
+                                ),
+                              ),
+                            );
+                          },
                           title: Text(
                             message.fromName ?? message.fromAddress,
                             maxLines: 1,

@@ -75,6 +75,33 @@ class MailClient {
     await smtpClient.sendMessage(replyMessage);
   }
 
+  /// Builds and sends a plain-text message directly via [MessageBuilder],
+  /// without requiring an original [MimeMessage] to reply to/forward. Used
+  /// uniformly for new messages, replies and forwards by [ComposeScreen]
+  /// since only cached Drift fields (not the full original MIME content)
+  /// are available for replies/forwards in this app.
+  Future<void> sendNewMessage({
+    required String from,
+    required List<String> to,
+    List<String>? cc,
+    required String subject,
+    required String body,
+  }) async {
+    final smtpClient = _requireSmtp();
+
+    final builder = MessageBuilder()
+      ..from = [MailAddress(null, from)]
+      ..to = to.map((address) => MailAddress(null, address)).toList()
+      ..subject = subject
+      ..text = body;
+    if (cc != null && cc.isNotEmpty) {
+      builder.cc = cc.map((address) => MailAddress(null, address)).toList();
+    }
+
+    final message = builder.buildMimeMessage();
+    await smtpClient.sendMessage(message);
+  }
+
   Future<void> disconnect() async {
     if (_imapClient != null) {
       await _imapClient!.logout();
