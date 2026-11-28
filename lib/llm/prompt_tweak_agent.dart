@@ -42,7 +42,11 @@ class PromptTweakAgent {
   /// Falls back to the old deterministic behavior (store [userText] verbatim
   /// as both `category` and `userCorrection`, `llmModelUsed: null`) if the
   /// oversight model call or response parsing fails for any reason.
-  Future<void> applyCorrectionAndRecategorize({
+  ///
+  /// Returns the inserted `PromptAdjustments` row id and the message's
+  /// category fields from before the correction, so callers (the triage
+  /// deck's undo) can reverse both writes.
+  Future<CorrectionResult> applyCorrectionAndRecategorize({
     required int messageId,
     required String userText,
   }) async {
@@ -93,7 +97,7 @@ class PromptTweakAgent {
       modelUsed = null;
     }
 
-    await db.into(db.promptAdjustments).insert(
+    final adjustmentId = await db.into(db.promptAdjustments).insert(
           PromptAdjustmentsCompanion.insert(
             category: resolvedCategory,
             userCorrection: learnedRule,
@@ -109,6 +113,13 @@ class PromptTweakAgent {
         categoryConfidence: const Value(1.0),
         llmModelUsed: Value(modelUsed),
       ),
+    );
+
+    return CorrectionResult(
+      adjustmentId: adjustmentId,
+      previousCategory: message.category,
+      previousConfidence: message.categoryConfidence,
+      previousModelUsed: message.llmModelUsed,
     );
   }
 
@@ -213,4 +224,20 @@ class _OversightResult {
   final String learnedRule;
 
   const _OversightResult({required this.category, required this.learnedRule});
+}
+
+/// What [PromptTweakAgent.applyCorrectionAndRecategorize] wrote, plus the
+/// message's prior category fields, so the write can be reversed.
+class CorrectionResult {
+  final int adjustmentId;
+  final String? previousCategory;
+  final double? previousConfidence;
+  final String? previousModelUsed;
+
+  const CorrectionResult({
+    required this.adjustmentId,
+    required this.previousCategory,
+    required this.previousConfidence,
+    required this.previousModelUsed,
+  });
 }

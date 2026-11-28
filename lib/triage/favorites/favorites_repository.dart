@@ -10,15 +10,16 @@ import '../../core/db/app_database.dart';
 /// keep that shape intact (`emailAddress` unique, `biasCategory` defaulting
 /// to `'friends'`).
 class FavoritesRepository {
-  /// Inserts a new favorite contact. [emailAddress] is unique, so a
-  /// duplicate insert is ignored rather than failing.
-  Future<void> addFavorite(
+  /// Inserts a new favorite contact and returns its row id. [emailAddress]
+  /// is unique, so if the contact already exists its existing row id is
+  /// returned instead of failing.
+  Future<int> addFavorite(
     AppDatabase db, {
     required String emailAddress,
     String? displayName,
     String biasCategory = 'friends',
-  }) {
-    return db.into(db.favoriteContacts).insert(
+  }) async {
+    final id = await db.into(db.favoriteContacts).insert(
           FavoriteContactsCompanion.insert(
             emailAddress: emailAddress,
             displayName: Value(displayName),
@@ -26,6 +27,11 @@ class FavoritesRepository {
           ),
           mode: InsertMode.insertOrIgnore,
         );
+    if (id != 0) return id;
+    final existing = await (db.select(db.favoriteContacts)
+          ..where((tbl) => tbl.emailAddress.equals(emailAddress)))
+        .getSingle();
+    return existing.id;
   }
 
   /// All favorite contacts.
@@ -59,7 +65,7 @@ class FavoritesRepository {
 /// Convenience top-level functions mirroring `FavoritesRepository`'s
 /// methods, matching the simple call-signature style used elsewhere (see
 /// `categorizeAndStore` in `categorization_agent.dart`).
-Future<void> addFavorite(
+Future<int> addFavorite(
   AppDatabase db, {
   required String emailAddress,
   String? displayName,
