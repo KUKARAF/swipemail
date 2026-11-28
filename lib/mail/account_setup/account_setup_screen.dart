@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/mail_account.dart';
+import '../../core/db/app_database.dart';
 import '../../core/secure_storage/secrets_store.dart';
 
 class AccountSetupScreen extends ConsumerStatefulWidget {
-  const AccountSetupScreen({super.key});
+  final AppDatabase db;
+  final void Function(int accountId)? onConnected;
+
+  const AccountSetupScreen({super.key, required this.db, this.onConnected});
 
   @override
   ConsumerState<AccountSetupScreen> createState() => _AccountSetupScreenState();
@@ -29,15 +33,28 @@ class _AccountSetupScreenState extends ConsumerState<AccountSetupScreen> {
     final appPassword = _passwordController.text.trim();
 
     try {
-      MailAccountConfig.gmailDefaults(
+      final config = MailAccountConfig.gmailDefaults(
         emailAddress: email,
         appPassword: appPassword,
       );
       await SecretsStore().saveAppPassword(email, appPassword);
+
+      final accountId = await widget.db.into(widget.db.accounts).insert(
+            AccountsCompanion.insert(
+              emailAddress: config.emailAddress,
+              imapHost: config.imapHost,
+              imapPort: config.imapPort,
+              smtpHost: config.smtpHost,
+              smtpPort: config.smtpPort,
+              secureStorageKeyRef: config.emailAddress,
+            ),
+          );
+
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Connected')),
       );
+      widget.onConnected?.call(accountId);
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(

@@ -73,6 +73,10 @@ class LlmModels extends Table {
 class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(_openConnection());
 
+  /// In-memory database, useful for widget/unit tests where there is no
+  /// Android platform (path_provider) available to resolve a file path.
+  AppDatabase.memory() : super(NativeDatabase.memory());
+
   @override
   int get schemaVersion => 1;
 }

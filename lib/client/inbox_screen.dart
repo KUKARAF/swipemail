@@ -1,0 +1,104 @@
+import 'package:drift/drift.dart' show OrderingTerm;
+import 'package:flutter/material.dart';
+
+import '../core/db/app_database.dart';
+import '../mail/inbox_sync_service.dart';
+
+/// Simple cached-message list for a single account, with pull-to-refresh
+/// IMAP sync via [InboxSyncService].
+class InboxScreen extends StatefulWidget {
+  final AppDatabase db;
+  final int accountId;
+
+  const InboxScreen({super.key, required this.db, required this.accountId});
+
+  @override
+  State<InboxScreen> createState() => _InboxScreenState();
+}
+
+class _InboxScreenState extends State<InboxScreen> {
+  final _syncService = InboxSyncService();
+
+  bool _loading = true;
+  List<Message> _messages = const [];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadMessages();
+  }
+
+  Future<void> _loadMessages() async {
+    final messages = await (widget.db.select(widget.db.messages)
+          ..where((tbl) => tbl.accountId.equals(widget.accountId))
+          ..orderBy([(tbl) => OrderingTerm.desc(tbl.receivedAt)]))
+        .get();
+    if (!mounted) return;
+    setState(() {
+      _messages = messages;
+      _loading = false;
+    });
+  }
+
+  Future<void> _onRefresh() async {
+    await _syncService.syncInbox(widget.db, widget.accountId);
+    await _loadMessages();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Inbox')),
+      body: _loading
+          ? const Center(child: CircularProgressIndicator())
+          : RefreshIndicator(
+              onRefresh: _onRefresh,
+              child: _messages.isEmpty
+                  ? ListView(
+                      // ListView so RefreshIndicator's pull gesture works
+                      // even with zero items.
+                      children: const [
+                        SizedBox(height: 200),
+                        Center(
+                          child: Text('No messages yet — pull to refresh'),
+                        ),
+                      ],
+                    )
+                  : ListView.builder(
+                      itemCount: _messages.length,
+                      itemBuilder: (context, index) {
+                        final message = _messages[index];
+                        return ListTile(
+                          title: Text(
+                            message.fromName ?? message.fromAddress,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          subtitle: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                message.subject,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(fontWeight: FontWeight.w600),
+                              ),
+                              if (message.snippet != null)
+                                Text(
+                                  message.snippet!,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                            ],
+                          ),
+                          trailing: Chip(
+                            label: Text(message.category ?? 'Uncategorized'),
+                          ),
+                          isThreeLine: true,
+                        );
+                      },
+                    ),
+            ),
+    );
+  }
+}
