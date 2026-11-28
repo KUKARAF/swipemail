@@ -15,14 +15,18 @@ automatically on every push to `main` — add this repo in Obtainium to get upda
   [Gmail App Password](https://support.google.com/accounts/answer/185833)
   (requires 2-Step Verification on your Google account). No Google
   verification/CASA process, full read/label/archive/send access.
-- **Decision model.** Every new email is categorized by an LLM (default
-  categories: spam, sales pitch, friends, event, billing info, account
-  info/new login, taxes) via a LiteLLM gateway. Default decision model
-  `qwen4-max`; `qwen3.6-27b` and `claude-haiku` are one tap away, or bring
-  any model. A separate oversight agent (default `claude-haiku`) reasons
-  about swipe-left corrections and learns rules for the decision model —
-  it's a different model setting from the decision model, picked
-  independently in Model Settings.
+- **Decision model.** Every new email is categorized (default categories:
+  spam, sales pitch, friends, event, billing info, account info/new login,
+  taxes, plus any categories learned from your swipe-left corrections) via a
+  LiteLLM gateway. Default decision model is `mammoth-1`, a calibrated
+  classifier reached through the gateway's Decisions API (`/v1/systemone`)
+  rather than chat completions — fast and cheap, since it only returns a
+  choice and confidence, no generated text. `qwen4-max` and `qwen3.6-27b` are
+  one tap away as chat-completions alternates, or bring any model. A separate
+  oversight agent (default `claude-haiku`) reasons about swipe-left
+  corrections and learns rules for the decision model — it's a different
+  model setting from the decision model, picked independently in Model
+  Settings.
 - **Swipe triage.** Right = trust the category. Left = tell the agent what
   it should have been. Up = turn this sender into a favorite contact or
   this email into an always-skipped "important topic".

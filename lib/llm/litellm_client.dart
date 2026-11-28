@@ -18,6 +18,7 @@ class LiteLlmException implements Exception {
 class LiteLlmClient {
   static const String baseUrl = 'https://litellm.osmosis.page/v1';
   static const String chatCompletionsPath = '/chat/completions';
+  static const String decisionsPath = '/systemone';
 
   final Dio _dio;
   final SecretsStore _secretsStore;
@@ -77,6 +78,56 @@ class LiteLlmClient {
     try {
       final response = await _dio.post<Map<String, dynamic>>(
         chatCompletionsPath,
+        data: body,
+        options: Options(
+          headers: {
+            'Authorization': 'Bearer $apiKey',
+            'Content-Type': 'application/json',
+          },
+          validateStatus: (_) => true,
+        ),
+      );
+
+      if (response.statusCode != 200) {
+        throw LiteLlmException(
+          'LiteLLM request failed with status ${response.statusCode}: ${response.data}',
+        );
+      }
+
+      final data = response.data;
+      if (data == null) {
+        throw LiteLlmException('LiteLLM response body was empty');
+      }
+
+      return data;
+    } on DioException catch (e) {
+      throw LiteLlmException('LiteLLM request failed: ${e.message}');
+    }
+  }
+
+  /// Sends a request to the Decisions API (`POST /v1/systemone`), used by
+  /// calibrated classifier models such as `mammoth-1` that are not reachable
+  /// via the chat completions endpoint. Returns the raw parsed JSON response
+  /// body (e.g. `response['answers']['<questionName>']['choice']`).
+  Future<Map<String, dynamic>> decisionRequest({
+    required String model,
+    required Map<String, dynamic> state,
+    required Map<String, dynamic> questions,
+  }) async {
+    final apiKey = await _secretsStore.readLiteLlmApiKey();
+    if (apiKey == null || apiKey.isEmpty) {
+      throw LiteLlmException('No LiteLLM API key configured');
+    }
+
+    final body = <String, dynamic>{
+      'model': model,
+      'state': state,
+      'questions': questions,
+    };
+
+    try {
+      final response = await _dio.post<Map<String, dynamic>>(
+        decisionsPath,
         data: body,
         options: Options(
           headers: {

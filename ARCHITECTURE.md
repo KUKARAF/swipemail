@@ -47,7 +47,8 @@ lib/
     models/                 # Message, Thread, MailAccount
   llm/
     litellm_client.dart     # dio client against https://litellm.osmosis.page
-    model_registry.dart     # default qwen4-max (decision) + claude-haiku (oversight) + qwen3.6-27b + custom entry
+                             # (chat completions + Decisions API /v1/systemone)
+    model_registry.dart     # default mammoth-1 (decision, via Decisions API) + claude-haiku (oversight) + qwen4-max/qwen3.6-27b alternates + custom entry
     categorization_agent.dart  # prompt -> category decision
     reply_agent.dart        # AI draft reply, agentic tool-calling
     calendar_tool.dart      # tool definitions exposed to reply_agent (read/create events)
@@ -68,8 +69,13 @@ lib/
    first — skip LLM entirely while a topic is active), favorite contacts (bias
    to `friends` or user-chosen category), and any `prompt_adjustments` learned
    from prior corrections.
-2. LLM call via `litellm_client` using the decision model (default
-   `alibaba/qwen4-max`, or user's chosen featured/custom model).
+2. Decision call via `litellm_client` using the decision model (default
+   `mammoth-1`, a calibrated classifier reached through the Decisions API,
+   `POST /v1/systemone` — distinct from the OpenAI-compatible chat
+   completions endpoint used by other models; `options`/`criteria` passed to
+   it are the fixed categories plus any categories already learned via
+   `prompt_adjustments`). Users can switch to `alibaba/qwen4-max` or
+   `qwen3.6-27b` (chat-completions models) or any custom model instead.
 3. Result (category + confidence) stored on the message row, surfaced in the
    swipe deck.
 

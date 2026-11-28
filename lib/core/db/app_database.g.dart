@@ -2569,6 +2569,21 @@ class $LlmModelsTable extends LlmModels
     ),
     defaultValue: const Constant(false),
   );
+  static const VerificationMeta _isDecisionApiMeta = const VerificationMeta(
+    'isDecisionApi',
+  );
+  @override
+  late final GeneratedColumn<bool> isDecisionApi = GeneratedColumn<bool>(
+    'is_decision_api',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_decision_api" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -2577,6 +2592,7 @@ class $LlmModelsTable extends LlmModels
     isFeatured,
     isDefault,
     isOversightDefault,
+    isDecisionApi,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -2633,6 +2649,15 @@ class $LlmModelsTable extends LlmModels
         ),
       );
     }
+    if (data.containsKey('is_decision_api')) {
+      context.handle(
+        _isDecisionApiMeta,
+        isDecisionApi.isAcceptableOrUnknown(
+          data['is_decision_api']!,
+          _isDecisionApiMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -2666,6 +2691,10 @@ class $LlmModelsTable extends LlmModels
         DriftSqlType.bool,
         data['${effectivePrefix}is_oversight_default'],
       )!,
+      isDecisionApi: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_decision_api'],
+      )!,
     );
   }
 
@@ -2682,6 +2711,7 @@ class LlmModel extends DataClass implements Insertable<LlmModel> {
   final bool isFeatured;
   final bool isDefault;
   final bool isOversightDefault;
+  final bool isDecisionApi;
   const LlmModel({
     required this.id,
     required this.modelId,
@@ -2689,6 +2719,7 @@ class LlmModel extends DataClass implements Insertable<LlmModel> {
     required this.isFeatured,
     required this.isDefault,
     required this.isOversightDefault,
+    required this.isDecisionApi,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -2699,6 +2730,7 @@ class LlmModel extends DataClass implements Insertable<LlmModel> {
     map['is_featured'] = Variable<bool>(isFeatured);
     map['is_default'] = Variable<bool>(isDefault);
     map['is_oversight_default'] = Variable<bool>(isOversightDefault);
+    map['is_decision_api'] = Variable<bool>(isDecisionApi);
     return map;
   }
 
@@ -2710,6 +2742,7 @@ class LlmModel extends DataClass implements Insertable<LlmModel> {
       isFeatured: Value(isFeatured),
       isDefault: Value(isDefault),
       isOversightDefault: Value(isOversightDefault),
+      isDecisionApi: Value(isDecisionApi),
     );
   }
 
@@ -2725,6 +2758,7 @@ class LlmModel extends DataClass implements Insertable<LlmModel> {
       isFeatured: serializer.fromJson<bool>(json['isFeatured']),
       isDefault: serializer.fromJson<bool>(json['isDefault']),
       isOversightDefault: serializer.fromJson<bool>(json['isOversightDefault']),
+      isDecisionApi: serializer.fromJson<bool>(json['isDecisionApi']),
     );
   }
   @override
@@ -2737,6 +2771,7 @@ class LlmModel extends DataClass implements Insertable<LlmModel> {
       'isFeatured': serializer.toJson<bool>(isFeatured),
       'isDefault': serializer.toJson<bool>(isDefault),
       'isOversightDefault': serializer.toJson<bool>(isOversightDefault),
+      'isDecisionApi': serializer.toJson<bool>(isDecisionApi),
     };
   }
 
@@ -2747,6 +2782,7 @@ class LlmModel extends DataClass implements Insertable<LlmModel> {
     bool? isFeatured,
     bool? isDefault,
     bool? isOversightDefault,
+    bool? isDecisionApi,
   }) => LlmModel(
     id: id ?? this.id,
     modelId: modelId ?? this.modelId,
@@ -2754,6 +2790,7 @@ class LlmModel extends DataClass implements Insertable<LlmModel> {
     isFeatured: isFeatured ?? this.isFeatured,
     isDefault: isDefault ?? this.isDefault,
     isOversightDefault: isOversightDefault ?? this.isOversightDefault,
+    isDecisionApi: isDecisionApi ?? this.isDecisionApi,
   );
   LlmModel copyWithCompanion(LlmModelsCompanion data) {
     return LlmModel(
@@ -2769,6 +2806,9 @@ class LlmModel extends DataClass implements Insertable<LlmModel> {
       isOversightDefault: data.isOversightDefault.present
           ? data.isOversightDefault.value
           : this.isOversightDefault,
+      isDecisionApi: data.isDecisionApi.present
+          ? data.isDecisionApi.value
+          : this.isDecisionApi,
     );
   }
 
@@ -2780,7 +2820,8 @@ class LlmModel extends DataClass implements Insertable<LlmModel> {
           ..write('displayName: $displayName, ')
           ..write('isFeatured: $isFeatured, ')
           ..write('isDefault: $isDefault, ')
-          ..write('isOversightDefault: $isOversightDefault')
+          ..write('isOversightDefault: $isOversightDefault, ')
+          ..write('isDecisionApi: $isDecisionApi')
           ..write(')'))
         .toString();
   }
@@ -2793,6 +2834,7 @@ class LlmModel extends DataClass implements Insertable<LlmModel> {
     isFeatured,
     isDefault,
     isOversightDefault,
+    isDecisionApi,
   );
   @override
   bool operator ==(Object other) =>
@@ -2803,7 +2845,8 @@ class LlmModel extends DataClass implements Insertable<LlmModel> {
           other.displayName == this.displayName &&
           other.isFeatured == this.isFeatured &&
           other.isDefault == this.isDefault &&
-          other.isOversightDefault == this.isOversightDefault);
+          other.isOversightDefault == this.isOversightDefault &&
+          other.isDecisionApi == this.isDecisionApi);
 }
 
 class LlmModelsCompanion extends UpdateCompanion<LlmModel> {
@@ -2813,6 +2856,7 @@ class LlmModelsCompanion extends UpdateCompanion<LlmModel> {
   final Value<bool> isFeatured;
   final Value<bool> isDefault;
   final Value<bool> isOversightDefault;
+  final Value<bool> isDecisionApi;
   const LlmModelsCompanion({
     this.id = const Value.absent(),
     this.modelId = const Value.absent(),
@@ -2820,6 +2864,7 @@ class LlmModelsCompanion extends UpdateCompanion<LlmModel> {
     this.isFeatured = const Value.absent(),
     this.isDefault = const Value.absent(),
     this.isOversightDefault = const Value.absent(),
+    this.isDecisionApi = const Value.absent(),
   });
   LlmModelsCompanion.insert({
     this.id = const Value.absent(),
@@ -2828,6 +2873,7 @@ class LlmModelsCompanion extends UpdateCompanion<LlmModel> {
     this.isFeatured = const Value.absent(),
     this.isDefault = const Value.absent(),
     this.isOversightDefault = const Value.absent(),
+    this.isDecisionApi = const Value.absent(),
   }) : modelId = Value(modelId),
        displayName = Value(displayName);
   static Insertable<LlmModel> custom({
@@ -2837,6 +2883,7 @@ class LlmModelsCompanion extends UpdateCompanion<LlmModel> {
     Expression<bool>? isFeatured,
     Expression<bool>? isDefault,
     Expression<bool>? isOversightDefault,
+    Expression<bool>? isDecisionApi,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -2846,6 +2893,7 @@ class LlmModelsCompanion extends UpdateCompanion<LlmModel> {
       if (isDefault != null) 'is_default': isDefault,
       if (isOversightDefault != null)
         'is_oversight_default': isOversightDefault,
+      if (isDecisionApi != null) 'is_decision_api': isDecisionApi,
     });
   }
 
@@ -2856,6 +2904,7 @@ class LlmModelsCompanion extends UpdateCompanion<LlmModel> {
     Value<bool>? isFeatured,
     Value<bool>? isDefault,
     Value<bool>? isOversightDefault,
+    Value<bool>? isDecisionApi,
   }) {
     return LlmModelsCompanion(
       id: id ?? this.id,
@@ -2864,6 +2913,7 @@ class LlmModelsCompanion extends UpdateCompanion<LlmModel> {
       isFeatured: isFeatured ?? this.isFeatured,
       isDefault: isDefault ?? this.isDefault,
       isOversightDefault: isOversightDefault ?? this.isOversightDefault,
+      isDecisionApi: isDecisionApi ?? this.isDecisionApi,
     );
   }
 
@@ -2888,6 +2938,9 @@ class LlmModelsCompanion extends UpdateCompanion<LlmModel> {
     if (isOversightDefault.present) {
       map['is_oversight_default'] = Variable<bool>(isOversightDefault.value);
     }
+    if (isDecisionApi.present) {
+      map['is_decision_api'] = Variable<bool>(isDecisionApi.value);
+    }
     return map;
   }
 
@@ -2899,7 +2952,8 @@ class LlmModelsCompanion extends UpdateCompanion<LlmModel> {
           ..write('displayName: $displayName, ')
           ..write('isFeatured: $isFeatured, ')
           ..write('isDefault: $isDefault, ')
-          ..write('isOversightDefault: $isOversightDefault')
+          ..write('isOversightDefault: $isOversightDefault, ')
+          ..write('isDecisionApi: $isDecisionApi')
           ..write(')'))
         .toString();
   }
@@ -4433,6 +4487,7 @@ typedef $$LlmModelsTableCreateCompanionBuilder = LlmModelsCompanion Function({
   Value<bool> isFeatured,
   Value<bool> isDefault,
   Value<bool> isOversightDefault,
+  Value<bool> isDecisionApi,
 });
 typedef $$LlmModelsTableUpdateCompanionBuilder = LlmModelsCompanion Function({
   Value<int> id,
@@ -4441,6 +4496,7 @@ typedef $$LlmModelsTableUpdateCompanionBuilder = LlmModelsCompanion Function({
   Value<bool> isFeatured,
   Value<bool> isDefault,
   Value<bool> isOversightDefault,
+  Value<bool> isDecisionApi,
 });
 
 class $$LlmModelsTableFilterComposer
@@ -4479,6 +4535,11 @@ class $$LlmModelsTableFilterComposer
 
   ColumnFilters<bool> get isOversightDefault => $composableBuilder(
     column: $table.isOversightDefault,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isDecisionApi => $composableBuilder(
+    column: $table.isDecisionApi,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -4521,6 +4582,11 @@ class $$LlmModelsTableOrderingComposer
     column: $table.isOversightDefault,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<bool> get isDecisionApi => $composableBuilder(
+    column: $table.isDecisionApi,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$LlmModelsTableAnnotationComposer
@@ -4553,6 +4619,11 @@ class $$LlmModelsTableAnnotationComposer
 
   GeneratedColumn<bool> get isOversightDefault => $composableBuilder(
     column: $table.isOversightDefault,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get isDecisionApi => $composableBuilder(
+    column: $table.isDecisionApi,
     builder: (column) => column,
   );
 }
@@ -4591,6 +4662,7 @@ class $$LlmModelsTableTableManager
                 Value<bool> isFeatured = const Value.absent(),
                 Value<bool> isDefault = const Value.absent(),
                 Value<bool> isOversightDefault = const Value.absent(),
+                Value<bool> isDecisionApi = const Value.absent(),
               }) => LlmModelsCompanion(
                 id: id,
                 modelId: modelId,
@@ -4598,6 +4670,7 @@ class $$LlmModelsTableTableManager
                 isFeatured: isFeatured,
                 isDefault: isDefault,
                 isOversightDefault: isOversightDefault,
+                isDecisionApi: isDecisionApi,
               ),
           createCompanionCallback:
               ({
@@ -4607,6 +4680,7 @@ class $$LlmModelsTableTableManager
                 Value<bool> isFeatured = const Value.absent(),
                 Value<bool> isDefault = const Value.absent(),
                 Value<bool> isOversightDefault = const Value.absent(),
+                Value<bool> isDecisionApi = const Value.absent(),
               }) => LlmModelsCompanion.insert(
                 id: id,
                 modelId: modelId,
@@ -4614,6 +4688,7 @@ class $$LlmModelsTableTableManager
                 isFeatured: isFeatured,
                 isDefault: isDefault,
                 isOversightDefault: isOversightDefault,
+                isDecisionApi: isDecisionApi,
               ),
           withReferenceMapper: (p0) => p0
               .map(

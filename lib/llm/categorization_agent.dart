@@ -172,7 +172,20 @@ class CategorizationAgent {
       throw StateError('No default LLM model configured in LlmModels table');
     }
 
-    final adjustments = await db.select(db.promptAdjustments).get();
+    final adjustments = await (db.select(db.promptAdjustments)
+          ..orderBy([(tbl) => OrderingTerm.asc(tbl.id)]))
+        .get();
+
+    if (defaultModel.isDecisionApi) {
+      return _categorizeWithDecisionApi(
+        defaultModel: defaultModel,
+        fromAddress: fromAddress,
+        fromName: fromName,
+        subject: subject,
+        snippet: snippet,
+        adjustments: adjustments,
+      );
+    }
 
     final prompt = _buildPrompt(
       fromAddress: fromAddress,
@@ -194,6 +207,87 @@ class CategorizationAgent {
     return CategorizationResult(
       category: parsed.category,
       confidence: parsed.confidence,
+      usedLlm: true,
+      modelUsed: defaultModel.modelId,
+    );
+  }
+
+  /// Short descriptions for the fixed categories, used as `criteria` entries
+  /// for the Decisions API's `choice` question type.
+  static const Map<String, String> _fixedCategoryCriteria = {
+    'spam': 'Unsolicited junk or scam email.',
+    'sales_pitch': 'Marketing or promotional email trying to sell something.',
+    'friends': 'Personal email from a known contact.',
+    'event': 'Invitation or reminder about an event.',
+    'billing_info': 'Invoice, payment, or purchase confirmation.',
+    'account_info': 'Account security, login, or settings notification.',
+    'taxes': 'Tax authority or tax filing related.',
+  };
+
+  Future<CategorizationResult> _categorizeWithDecisionApi({
+    required LlmModel defaultModel,
+    required String fromAddress,
+    String? fromName,
+    required String subject,
+    String? snippet,
+    required List<PromptAdjustment> adjustments,
+  }) async {
+    final criteria = <String, String>{..._fixedCategoryCriteria};
+    final options = <String>[...fixedCategories];
+
+    // Most recent adjustment per learned category (adjustments are ordered
+    // by ascending id, so the last occurrence wins).
+    final latestCorrectionByCategory = <String, PromptAdjustment>{};
+    for (final adjustment in adjustments) {
+      latestCorrectionByCategory[adjustment.userCorrection] = adjustment;
+    }
+
+    for (final entry in latestCorrectionByCategory.entries) {
+      if (fixedCategories.contains(entry.key)) continue;
+      options.add(entry.key);
+      criteria[entry.key] = entry.value.userCorrection;
+    }
+
+    final state = <String, dynamic>{
+      'subject': subject,
+      'from': fromAddress,
+      'fromName': fromName ?? '',
+      'snippet': snippet ?? '',
+    };
+
+    const instructions =
+        'Classify this email into the single best category based on its '
+        'subject, sender, and snippet.';
+
+    final response = await _liteLlmClient.decisionRequest(
+      model: defaultModel.modelId,
+      state: state,
+      questions: {
+        'category': {
+          'type': 'choice',
+          'options': options,
+          'criteria': criteria,
+          'instructions': instructions,
+        },
+      },
+    );
+
+    final answers = response['answers'] as Map<String, dynamic>?;
+    final categoryAnswer = answers?['category'] as Map<String, dynamic>?;
+    final category = categoryAnswer?['choice'];
+    final confidence = categoryAnswer?['confidence'];
+
+    if (category is! String) {
+      throw LiteLlmException(
+        'Decisions API response missing string choice: $response',
+      );
+    }
+
+    final confidenceValue = confidence is num ? confidence.toDouble() : 0.5;
+
+    return CategorizationResult(
+      category: category,
+      confidence: confidenceValue,
       usedLlm: true,
       modelUsed: defaultModel.modelId,
     );

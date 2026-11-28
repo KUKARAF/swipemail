@@ -72,6 +72,11 @@ class LlmModels extends Table {
   // used by `PromptTweakAgent`'s agentic reasoning over swipe-left
   // corrections. Both can point at the same or different models.
   BoolColumn get isOversightDefault => boolean().withDefault(const Constant(false))();
+  // Marks models reached via the Decisions API (`POST /v1/systemone`, a
+  // calibrated-classifier endpoint) rather than the OpenAI-compatible chat
+  // completions endpoint. `CategorizationAgent` branches on this flag to
+  // decide which `LiteLlmClient` method to call.
+  BoolColumn get isDecisionApi => boolean().withDefault(const Constant(false))();
 }
 
 @DriftDatabase(tables: [Accounts, Messages, Topics, FavoriteContacts, PromptAdjustments, LlmModels], daos: [])
@@ -83,13 +88,16 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.memory() : super(NativeDatabase.memory());
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
         onUpgrade: (Migrator m, int from, int to) async {
           if (from < 2) {
             await m.addColumn(llmModels, llmModels.isOversightDefault);
+          }
+          if (from < 3) {
+            await m.addColumn(llmModels, llmModels.isDecisionApi);
           }
         },
       );

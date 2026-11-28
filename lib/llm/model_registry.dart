@@ -10,6 +10,7 @@ class LlmModelInfo {
   final bool isFeatured;
   final bool isDefault;
   final bool isOversightDefault;
+  final bool isDecisionApi;
 
   const LlmModelInfo({
     required this.modelId,
@@ -17,25 +18,33 @@ class LlmModelInfo {
     this.isFeatured = false,
     this.isDefault = false,
     this.isOversightDefault = false,
+    this.isDecisionApi = false,
   });
 }
 
 /// The models surfaced by default in model selection UI. Decision-model
-/// default is `alibaba/qwen4-max` (good quality, ~3s/call, minimal hidden
-/// reasoning). Oversight-agent default is
+/// default is `mammoth-1`, a calibrated classifier reached via the Decisions
+/// API (`POST /v1/systemone`, see [LiteLlmClient.decisionRequest]) rather
+/// than chat completions — fast (`output_tokens: 0`) and cheap, hence
+/// [LlmModelInfo.isDecisionApi]. Oversight-agent default is
 /// `openrouter/~anthropic/claude-haiku-latest` (fast, no hidden reasoning) —
 /// the two settings are independent from first seed onward. `qwen3.6-27b`
-/// emits lengthy hidden chain-of-thought on every call (tens of seconds per
-/// categorization) so it's featured but not a default for either slot.
-/// `mammoth-1` is intentionally not listed here — it's a
-/// decision/classification endpoint, not a chat-completions model, and the
-/// LiteLLM gateway rejects chat-completions calls against it outright.
+/// and `alibaba/qwen4-max` are featured non-default alternates a user can
+/// switch the decision model to (e.g. if `mammoth-1` is ever slow or
+/// unavailable); `qwen3.6-27b` emits lengthy hidden chain-of-thought on every
+/// call (tens of seconds per categorization).
 const List<LlmModelInfo> featuredModels = [
+  LlmModelInfo(
+    modelId: 'mammoth-1',
+    displayName: 'Mammoth 1',
+    isFeatured: true,
+    isDefault: true,
+    isDecisionApi: true,
+  ),
   LlmModelInfo(
     modelId: 'alibaba/qwen4-max',
     displayName: 'Qwen 4 Max',
     isFeatured: true,
-    isDefault: true,
   ),
   LlmModelInfo(
     modelId: 'openrouter/~anthropic/claude-haiku-latest',
@@ -74,6 +83,7 @@ class ModelRegistryRepository {
               isFeatured: Value(model.isFeatured),
               isDefault: Value(model.isDefault),
               isOversightDefault: Value(model.isOversightDefault),
+              isDecisionApi: Value(model.isDecisionApi),
             ),
           );
     }
