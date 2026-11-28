@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../core/db/app_database.dart';
 import '../mail/inbox_sync_service.dart';
+import '../triage/swipe_deck/triage_deck_screen.dart';
 
 /// Simple cached-message list for a single account, with pull-to-refresh
 /// IMAP sync via [InboxSyncService].
@@ -49,6 +50,20 @@ class _InboxScreenState extends State<InboxScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Inbox')),
+      floatingActionButton: FloatingActionButton(
+        tooltip: 'Triage deck',
+        onPressed: () {
+          Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (_) => TriageDeckScreen(
+                db: widget.db,
+                accountId: widget.accountId,
+              ),
+            ),
+          );
+        },
+        child: const Icon(Icons.swipe),
+      ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : RefreshIndicator(
