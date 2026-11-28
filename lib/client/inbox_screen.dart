@@ -7,6 +7,8 @@ import '../triage/favorites/favorites_screen.dart';
 import '../triage/swipe_deck/triage_deck_screen.dart';
 import '../triage/topics/topics_screen.dart';
 import 'compose_screen.dart';
+import 'folders_screen.dart';
+import 'search_screen.dart';
 import 'thread_screen.dart';
 
 /// Simple cached-message list for a single account, with pull-to-refresh
@@ -56,6 +58,34 @@ class _InboxScreenState extends State<InboxScreen> {
       appBar: AppBar(
         title: const Text('Inbox'),
         actions: [
+          IconButton(
+            tooltip: 'Search',
+            icon: const Icon(Icons.search),
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => SearchScreen(
+                    db: widget.db,
+                    accountId: widget.accountId,
+                  ),
+                ),
+              );
+            },
+          ),
+          IconButton(
+            tooltip: 'Folders',
+            icon: const Icon(Icons.folder_outlined),
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => FoldersScreen(
+                    db: widget.db,
+                    accountId: widget.accountId,
+                  ),
+                ),
+              );
+            },
+          ),
           IconButton(
             tooltip: 'Compose',
             icon: const Icon(Icons.edit_outlined),

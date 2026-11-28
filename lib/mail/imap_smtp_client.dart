@@ -102,6 +102,21 @@ class MailClient {
     await smtpClient.sendMessage(message);
   }
 
+  /// Connects, lists the account's IMAP mailboxes (folders/labels) and
+  /// returns their paths, then disconnects. Used by [FoldersScreen] to show
+  /// real server-side folders rather than the single cached `INBOX` folder
+  /// stored in Drift.
+  Future<List<String>> listFolderPaths() async {
+    await connect();
+    try {
+      final imapClient = _requireImap();
+      final mailboxes = await imapClient.listMailboxes(recursive: true);
+      return mailboxes.map((mailbox) => mailbox.path).toList();
+    } finally {
+      await disconnect();
+    }
+  }
+
   Future<void> disconnect() async {
     if (_imapClient != null) {
       await _imapClient!.logout();
