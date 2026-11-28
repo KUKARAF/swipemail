@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import '../core/db/app_database.dart';
 import '../llm/model_settings_screen.dart';
 import '../mail/inbox_sync_service.dart';
+import '../triage/categories/categories_repository.dart';
+import '../triage/categories/categories_screen.dart';
 import '../triage/favorites/favorites_screen.dart';
 import '../triage/swipe_deck/triage_deck_screen.dart';
 import '../triage/topics/topics_screen.dart';
@@ -26,6 +28,7 @@ class InboxScreen extends StatefulWidget {
 
 class _InboxScreenState extends State<InboxScreen> {
   final _syncService = InboxSyncService();
+  final _categoriesRepository = CategoriesRepository();
 
   bool _loading = true;
   List<Message> _messages = const [];
@@ -41,9 +44,23 @@ class _InboxScreenState extends State<InboxScreen> {
           ..where((tbl) => tbl.accountId.equals(widget.accountId))
           ..orderBy([(tbl) => OrderingTerm.desc(tbl.receivedAt)]))
         .get();
+
+    final categoryVisibility = await _categoriesRepository.getAllVisibilities(widget.db);
+    final favorites = await widget.db.select(widget.db.favoriteContacts).get();
+    final favoriteVisibilityByEmail = {
+      for (final favorite in favorites) favorite.emailAddress: favorite.visibility,
+    };
+
+    final visibleMessages = messages.where((message) {
+      final effectiveVisibility = favoriteVisibilityByEmail[message.fromAddress] ??
+          categoryVisibility[message.category] ??
+          CategoriesRepository.defaultVisibility;
+      return effectiveVisibility != 'hidden';
+    }).toList();
+
     if (!mounted) return;
     setState(() {
-      _messages = messages;
+      _messages = visibleMessages;
       _loading = false;
     });
   }
@@ -133,6 +150,18 @@ class _InboxScreenState extends State<InboxScreen> {
                   builder: (_) => ModelSettingsScreen(database: widget.db),
                 ),
               );
+            },
+          ),
+          IconButton(
+            tooltip: 'Categories',
+            icon: const Icon(Icons.category_outlined),
+            onPressed: () async {
+              await Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => CategoriesScreen(db: widget.db),
+                ),
+              );
+              await _loadMessages();
             },
           ),
         ],

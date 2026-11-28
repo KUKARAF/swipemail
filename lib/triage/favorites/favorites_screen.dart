@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../core/db/app_database.dart';
+import '../../core/secure_storage/secrets_store.dart';
+import '../categories/categories_screen.dart' show promptToConnectPriorityNotify;
 import 'favorites_repository.dart';
 
 /// List + CRUD for favorite contacts, each biasing `CategorizationAgent`
@@ -37,6 +39,27 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
 
   Future<void> _remove(FavoriteContact contact) async {
     await _repository.removeFavorite(widget.db, contact.id);
+    await _load();
+  }
+
+  Future<void> _onVisibilitySelected(
+    FavoriteContact contact,
+    String newVisibility,
+  ) async {
+    if (newVisibility == contact.visibility) return;
+
+    if (newVisibility == 'important') {
+      final token = await SecretsStore().readNotifyApiToken();
+      if (token == null || token.isEmpty) {
+        if (!mounted) return;
+        final connected = await promptToConnectPriorityNotify(context);
+        if (!connected) {
+          return; // Reverted: leave selection at its previous value.
+        }
+      }
+    }
+
+    await _repository.setContactVisibility(widget.db, contact.id, newVisibility);
     await _load();
   }
 
@@ -135,6 +158,19 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Chip(label: Text(contact.biasCategory)),
+                          const SizedBox(width: 8),
+                          SegmentedButton<String>(
+                            segments: const [
+                              ButtonSegment(value: 'hidden', label: Text('Hidden')),
+                              ButtonSegment(value: 'visible', label: Text('Visible')),
+                              ButtonSegment(
+                                  value: 'important', label: Text('Important')),
+                            ],
+                            selected: {contact.visibility},
+                            onSelectionChanged: (selection) {
+                              _onVisibilitySelected(contact, selection.first);
+                            },
+                          ),
                           IconButton(
                             icon: const Icon(Icons.delete_outline),
                             onPressed: () => _remove(contact),

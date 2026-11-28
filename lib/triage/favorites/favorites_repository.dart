@@ -40,6 +40,20 @@ class FavoritesRepository {
     return (db.delete(db.favoriteContacts)..where((tbl) => tbl.id.equals(id)))
         .go();
   }
+
+  /// Updates the visibility ('hidden' / 'visible' / 'important') of the
+  /// favorite contact with [favoriteId]. "important" means messages from
+  /// this contact fire a priority-notify push notification — see
+  /// `InboxSyncService`.
+  Future<void> setContactVisibility(
+    AppDatabase db,
+    int favoriteId,
+    String visibility,
+  ) {
+    return (db.update(db.favoriteContacts)
+          ..where((tbl) => tbl.id.equals(favoriteId)))
+        .write(FavoriteContactsCompanion(visibility: Value(visibility)));
+  }
 }
 
 /// Convenience top-level functions mirroring `FavoritesRepository`'s

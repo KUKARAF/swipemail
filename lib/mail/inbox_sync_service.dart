@@ -1,8 +1,11 @@
 import 'package:drift/drift.dart';
+import 'package:flutter/foundation.dart';
 
 import '../core/db/app_database.dart';
 import '../core/secure_storage/secrets_store.dart';
 import '../llm/categorization_agent.dart';
+import '../notifications/priority_notify_client.dart';
+import '../triage/categories/categories_repository.dart';
 import 'imap_smtp_client.dart';
 import 'models/mail_account.dart';
 
@@ -10,9 +13,16 @@ import 'models/mail_account.dart';
 /// kicks off categorization for any newly-inserted message.
 class InboxSyncService {
   final SecretsStore _secretsStore;
+  final PriorityNotifyClient _notifyClient;
+  final CategoriesRepository _categoriesRepository;
 
-  InboxSyncService({SecretsStore? secretsStore})
-      : _secretsStore = secretsStore ?? SecretsStore();
+  InboxSyncService({
+    SecretsStore? secretsStore,
+    PriorityNotifyClient? notifyClient,
+    CategoriesRepository? categoriesRepository,
+  })  : _secretsStore = secretsStore ?? SecretsStore(),
+        _notifyClient = notifyClient ?? PriorityNotifyClient(),
+        _categoriesRepository = categoriesRepository ?? CategoriesRepository();
 
   /// Builds a [MailClient] for the given [Account] row, loading its app
   /// password from secure storage (keyed by the account's email address,
@@ -104,9 +114,46 @@ class InboxSyncService {
             );
 
         await categorizeAndStore(db, messageId);
+        await _maybeNotify(db, messageId, fromAddress);
       }
     } finally {
       await mailClient.disconnect();
+    }
+  }
+
+  /// After a message has been categorized, determines its *effective*
+  /// visibility (a matching `FavoriteContacts` row's `visibility` overrides
+  /// the category's visibility) and, if `'important'`, sends a
+  /// priority-notify push notification. Notification failures (e.g. a bad
+  /// token) are swallowed — they must never break mail sync.
+  Future<void> _maybeNotify(AppDatabase db, int messageId, String fromAddress) async {
+    try {
+      final message = await (db.select(db.messages)
+            ..where((tbl) => tbl.id.equals(messageId)))
+          .getSingleOrNull();
+      if (message == null) return;
+
+      final favorite = await (db.select(db.favoriteContacts)
+            ..where((tbl) => tbl.emailAddress.equals(fromAddress)))
+          .getSingleOrNull();
+
+      final effectiveVisibility = favorite != null
+          ? favorite.visibility
+          : await _categoriesRepository.getVisibility(
+              db,
+              message.category ?? '',
+            );
+
+      if (effectiveVisibility != 'important') return;
+
+      await _notifyClient.sendNotification(
+        title: message.subject,
+        message: message.snippet,
+        priority: 'high',
+        source: 'swipemail',
+      );
+    } catch (e) {
+      debugPrint('priority-notify: failed to send notification: $e');
     }
   }
 }

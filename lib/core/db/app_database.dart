@@ -50,6 +50,21 @@ class FavoriteContacts extends Table {
   TextColumn get emailAddress => text().unique()();
   TextColumn get displayName => text().nullable()();
   TextColumn get biasCategory => text().withDefault(const Constant('friends'))();
+  // One of the literal strings 'hidden' / 'visible' / 'important'. 'important'
+  // triggers a push notification via `PriorityNotifyClient` when a message
+  // from this contact is categorized (see `InboxSyncService`).
+  TextColumn get visibility => text().withDefault(const Constant('visible'))();
+}
+
+/// Per-category visibility configuration. Rows are keyed by [name] (a
+/// `category` string value, e.g. a `fixedCategories` entry or a learned
+/// category from `PromptAdjustments`). A category with no row here defaults
+/// to `'visible'` — see `CategoriesRepository.getVisibility`.
+class Categories extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get name => text().unique()();
+  // One of the literal strings 'hidden' / 'visible' / 'important'.
+  TextColumn get visibility => text().withDefault(const Constant('visible'))();
 }
 
 class PromptAdjustments extends Table {
@@ -79,7 +94,10 @@ class LlmModels extends Table {
   BoolColumn get isDecisionApi => boolean().withDefault(const Constant(false))();
 }
 
-@DriftDatabase(tables: [Accounts, Messages, Topics, FavoriteContacts, PromptAdjustments, LlmModels], daos: [])
+@DriftDatabase(
+  tables: [Accounts, Messages, Topics, FavoriteContacts, PromptAdjustments, LlmModels, Categories],
+  daos: [],
+)
 class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(_openConnection());
 
@@ -88,7 +106,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.memory() : super(NativeDatabase.memory());
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -98,6 +116,10 @@ class AppDatabase extends _$AppDatabase {
           }
           if (from < 3) {
             await m.addColumn(llmModels, llmModels.isDecisionApi);
+          }
+          if (from < 4) {
+            await m.createTable(categories);
+            await m.addColumn(favoriteContacts, favoriteContacts.visibility);
           }
         },
       );
