@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_card_swiper/flutter_card_swiper.dart';
 
 import '../../core/db/app_database.dart';
+import '../../llm/prompt_tweak_agent.dart';
 import 'triage_card.dart';
 
 /// Tinder-style swipe triage deck for a single account's uncategorized
@@ -87,19 +88,15 @@ class _TriageDeckScreenState extends State<TriageDeckScreen> {
               child: const Text('Cancel'),
             ),
             FilledButton(
-              onPressed: () {
-                // TODO(prompt-tweak-agent): replace this placeholder with a
-                // real call into `prompt_tweak_agent.dart`, which should
-                // persist the correction into `PromptAdjustments` (keyed by
-                // category/topic) and re-label `message` accordingly. For
-                // now we just log the intended correction so the UI flow
-                // is wired end-to-end ahead of that agent existing.
-                debugPrint(
-                  'Correction for message ${message.id} '
-                  '(was "${message.category ?? 'Uncategorized'}"): '
-                  '"${controller.text}"',
-                );
+              onPressed: () async {
+                final correctedCategory = controller.text.trim();
                 Navigator.of(dialogContext).pop();
+                if (correctedCategory.isEmpty) return;
+                await PromptTweakAgent(widget.db).applyCorrectionAndRecategorize(
+                  db: widget.db,
+                  messageId: message.id,
+                  correctedCategory: correctedCategory,
+                );
               },
               child: const Text('Submit'),
             ),
