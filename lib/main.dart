@@ -3,10 +3,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'client/inbox_screen.dart';
 import 'core/db/app_database.dart';
+import 'llm/model_registry.dart';
 import 'mail/account_setup/account_setup_screen.dart';
 
-void main() {
-  runApp(ProviderScope(child: SwipeMailApp(db: AppDatabase())));
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final db = AppDatabase();
+  // Ensure the featured LLM models (incl. the default) exist before any
+  // categorization/reply agent call relies on ModelRegistryRepository.getDefaultModel().
+  await ModelRegistryRepository(db).seedFeaturedModels();
+  runApp(ProviderScope(child: SwipeMailApp(db: db)));
 }
 
 class SwipeMailApp extends StatelessWidget {
@@ -18,7 +24,17 @@ class SwipeMailApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'SwipeMail',
-      theme: ThemeData(colorSchemeSeed: Colors.deepOrange, useMaterial3: true),
+      theme: ThemeData(
+        colorSchemeSeed: Colors.deepOrange,
+        brightness: Brightness.light,
+        useMaterial3: true,
+      ),
+      darkTheme: ThemeData(
+        colorSchemeSeed: Colors.deepOrange,
+        brightness: Brightness.dark,
+        useMaterial3: true,
+      ),
+      themeMode: ThemeMode.system,
       home: _StartupScreen(db: db),
     );
   }
