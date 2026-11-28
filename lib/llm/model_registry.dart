@@ -18,23 +18,24 @@ class LlmModelInfo {
   });
 }
 
-/// The models surfaced by default in model selection UI. `qwen3.6-27b` is
-/// the app-wide default until the user picks something else.
+/// The models surfaced by default in model selection UI.
+/// `openrouter/~anthropic/claude-haiku-latest` is the app-wide default until
+/// the user picks something else: it's fast, non-reasoning, and cheap,
+/// unlike `qwen3.6-27b` which emits lengthy hidden chain-of-thought on every
+/// call (tens of seconds per categorization). `mammoth-1` is intentionally
+/// not listed here — it's a decision/classification endpoint, not a
+/// chat-completions model, and the LiteLLM gateway rejects chat-completions
+/// calls against it outright.
 const List<LlmModelInfo> featuredModels = [
   LlmModelInfo(
-    modelId: 'qwen3.6-27b',
-    displayName: 'Qwen 3.6 27B',
+    modelId: 'openrouter/~anthropic/claude-haiku-latest',
+    displayName: 'Claude Haiku (latest)',
     isFeatured: true,
     isDefault: true,
   ),
   LlmModelInfo(
-    modelId: 'mammoth-1',
-    displayName: 'Mammoth 1',
-    isFeatured: true,
-  ),
-  LlmModelInfo(
-    modelId: 'openrouter/~anthropic/claude-haiku-latest',
-    displayName: 'Claude Haiku (latest)',
+    modelId: 'qwen3.6-27b',
+    displayName: 'Qwen 3.6 27B',
     isFeatured: true,
   ),
   LlmModelInfo(
