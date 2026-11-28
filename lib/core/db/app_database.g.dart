@@ -2555,6 +2555,20 @@ class $LlmModelsTable extends LlmModels
     ),
     defaultValue: const Constant(false),
   );
+  static const VerificationMeta _isOversightDefaultMeta =
+      const VerificationMeta('isOversightDefault');
+  @override
+  late final GeneratedColumn<bool> isOversightDefault = GeneratedColumn<bool>(
+    'is_oversight_default',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_oversight_default" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -2562,6 +2576,7 @@ class $LlmModelsTable extends LlmModels
     displayName,
     isFeatured,
     isDefault,
+    isOversightDefault,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -2609,6 +2624,15 @@ class $LlmModelsTable extends LlmModels
         isDefault.isAcceptableOrUnknown(data['is_default']!, _isDefaultMeta),
       );
     }
+    if (data.containsKey('is_oversight_default')) {
+      context.handle(
+        _isOversightDefaultMeta,
+        isOversightDefault.isAcceptableOrUnknown(
+          data['is_oversight_default']!,
+          _isOversightDefaultMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -2638,6 +2662,10 @@ class $LlmModelsTable extends LlmModels
         DriftSqlType.bool,
         data['${effectivePrefix}is_default'],
       )!,
+      isOversightDefault: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_oversight_default'],
+      )!,
     );
   }
 
@@ -2653,12 +2681,14 @@ class LlmModel extends DataClass implements Insertable<LlmModel> {
   final String displayName;
   final bool isFeatured;
   final bool isDefault;
+  final bool isOversightDefault;
   const LlmModel({
     required this.id,
     required this.modelId,
     required this.displayName,
     required this.isFeatured,
     required this.isDefault,
+    required this.isOversightDefault,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -2668,6 +2698,7 @@ class LlmModel extends DataClass implements Insertable<LlmModel> {
     map['display_name'] = Variable<String>(displayName);
     map['is_featured'] = Variable<bool>(isFeatured);
     map['is_default'] = Variable<bool>(isDefault);
+    map['is_oversight_default'] = Variable<bool>(isOversightDefault);
     return map;
   }
 
@@ -2678,6 +2709,7 @@ class LlmModel extends DataClass implements Insertable<LlmModel> {
       displayName: Value(displayName),
       isFeatured: Value(isFeatured),
       isDefault: Value(isDefault),
+      isOversightDefault: Value(isOversightDefault),
     );
   }
 
@@ -2692,6 +2724,7 @@ class LlmModel extends DataClass implements Insertable<LlmModel> {
       displayName: serializer.fromJson<String>(json['displayName']),
       isFeatured: serializer.fromJson<bool>(json['isFeatured']),
       isDefault: serializer.fromJson<bool>(json['isDefault']),
+      isOversightDefault: serializer.fromJson<bool>(json['isOversightDefault']),
     );
   }
   @override
@@ -2703,6 +2736,7 @@ class LlmModel extends DataClass implements Insertable<LlmModel> {
       'displayName': serializer.toJson<String>(displayName),
       'isFeatured': serializer.toJson<bool>(isFeatured),
       'isDefault': serializer.toJson<bool>(isDefault),
+      'isOversightDefault': serializer.toJson<bool>(isOversightDefault),
     };
   }
 
@@ -2712,12 +2746,14 @@ class LlmModel extends DataClass implements Insertable<LlmModel> {
     String? displayName,
     bool? isFeatured,
     bool? isDefault,
+    bool? isOversightDefault,
   }) => LlmModel(
     id: id ?? this.id,
     modelId: modelId ?? this.modelId,
     displayName: displayName ?? this.displayName,
     isFeatured: isFeatured ?? this.isFeatured,
     isDefault: isDefault ?? this.isDefault,
+    isOversightDefault: isOversightDefault ?? this.isOversightDefault,
   );
   LlmModel copyWithCompanion(LlmModelsCompanion data) {
     return LlmModel(
@@ -2730,6 +2766,9 @@ class LlmModel extends DataClass implements Insertable<LlmModel> {
           ? data.isFeatured.value
           : this.isFeatured,
       isDefault: data.isDefault.present ? data.isDefault.value : this.isDefault,
+      isOversightDefault: data.isOversightDefault.present
+          ? data.isOversightDefault.value
+          : this.isOversightDefault,
     );
   }
 
@@ -2740,14 +2779,21 @@ class LlmModel extends DataClass implements Insertable<LlmModel> {
           ..write('modelId: $modelId, ')
           ..write('displayName: $displayName, ')
           ..write('isFeatured: $isFeatured, ')
-          ..write('isDefault: $isDefault')
+          ..write('isDefault: $isDefault, ')
+          ..write('isOversightDefault: $isOversightDefault')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, modelId, displayName, isFeatured, isDefault);
+  int get hashCode => Object.hash(
+    id,
+    modelId,
+    displayName,
+    isFeatured,
+    isDefault,
+    isOversightDefault,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -2756,7 +2802,8 @@ class LlmModel extends DataClass implements Insertable<LlmModel> {
           other.modelId == this.modelId &&
           other.displayName == this.displayName &&
           other.isFeatured == this.isFeatured &&
-          other.isDefault == this.isDefault);
+          other.isDefault == this.isDefault &&
+          other.isOversightDefault == this.isOversightDefault);
 }
 
 class LlmModelsCompanion extends UpdateCompanion<LlmModel> {
@@ -2765,12 +2812,14 @@ class LlmModelsCompanion extends UpdateCompanion<LlmModel> {
   final Value<String> displayName;
   final Value<bool> isFeatured;
   final Value<bool> isDefault;
+  final Value<bool> isOversightDefault;
   const LlmModelsCompanion({
     this.id = const Value.absent(),
     this.modelId = const Value.absent(),
     this.displayName = const Value.absent(),
     this.isFeatured = const Value.absent(),
     this.isDefault = const Value.absent(),
+    this.isOversightDefault = const Value.absent(),
   });
   LlmModelsCompanion.insert({
     this.id = const Value.absent(),
@@ -2778,6 +2827,7 @@ class LlmModelsCompanion extends UpdateCompanion<LlmModel> {
     required String displayName,
     this.isFeatured = const Value.absent(),
     this.isDefault = const Value.absent(),
+    this.isOversightDefault = const Value.absent(),
   }) : modelId = Value(modelId),
        displayName = Value(displayName);
   static Insertable<LlmModel> custom({
@@ -2786,6 +2836,7 @@ class LlmModelsCompanion extends UpdateCompanion<LlmModel> {
     Expression<String>? displayName,
     Expression<bool>? isFeatured,
     Expression<bool>? isDefault,
+    Expression<bool>? isOversightDefault,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -2793,6 +2844,8 @@ class LlmModelsCompanion extends UpdateCompanion<LlmModel> {
       if (displayName != null) 'display_name': displayName,
       if (isFeatured != null) 'is_featured': isFeatured,
       if (isDefault != null) 'is_default': isDefault,
+      if (isOversightDefault != null)
+        'is_oversight_default': isOversightDefault,
     });
   }
 
@@ -2802,6 +2855,7 @@ class LlmModelsCompanion extends UpdateCompanion<LlmModel> {
     Value<String>? displayName,
     Value<bool>? isFeatured,
     Value<bool>? isDefault,
+    Value<bool>? isOversightDefault,
   }) {
     return LlmModelsCompanion(
       id: id ?? this.id,
@@ -2809,6 +2863,7 @@ class LlmModelsCompanion extends UpdateCompanion<LlmModel> {
       displayName: displayName ?? this.displayName,
       isFeatured: isFeatured ?? this.isFeatured,
       isDefault: isDefault ?? this.isDefault,
+      isOversightDefault: isOversightDefault ?? this.isOversightDefault,
     );
   }
 
@@ -2830,6 +2885,9 @@ class LlmModelsCompanion extends UpdateCompanion<LlmModel> {
     if (isDefault.present) {
       map['is_default'] = Variable<bool>(isDefault.value);
     }
+    if (isOversightDefault.present) {
+      map['is_oversight_default'] = Variable<bool>(isOversightDefault.value);
+    }
     return map;
   }
 
@@ -2840,7 +2898,8 @@ class LlmModelsCompanion extends UpdateCompanion<LlmModel> {
           ..write('modelId: $modelId, ')
           ..write('displayName: $displayName, ')
           ..write('isFeatured: $isFeatured, ')
-          ..write('isDefault: $isDefault')
+          ..write('isDefault: $isDefault, ')
+          ..write('isOversightDefault: $isOversightDefault')
           ..write(')'))
         .toString();
   }
@@ -4373,6 +4432,7 @@ typedef $$LlmModelsTableCreateCompanionBuilder = LlmModelsCompanion Function({
   required String displayName,
   Value<bool> isFeatured,
   Value<bool> isDefault,
+  Value<bool> isOversightDefault,
 });
 typedef $$LlmModelsTableUpdateCompanionBuilder = LlmModelsCompanion Function({
   Value<int> id,
@@ -4380,6 +4440,7 @@ typedef $$LlmModelsTableUpdateCompanionBuilder = LlmModelsCompanion Function({
   Value<String> displayName,
   Value<bool> isFeatured,
   Value<bool> isDefault,
+  Value<bool> isOversightDefault,
 });
 
 class $$LlmModelsTableFilterComposer
@@ -4413,6 +4474,11 @@ class $$LlmModelsTableFilterComposer
 
   ColumnFilters<bool> get isDefault => $composableBuilder(
     column: $table.isDefault,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isOversightDefault => $composableBuilder(
+    column: $table.isOversightDefault,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -4450,6 +4516,11 @@ class $$LlmModelsTableOrderingComposer
     column: $table.isDefault,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<bool> get isOversightDefault => $composableBuilder(
+    column: $table.isOversightDefault,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$LlmModelsTableAnnotationComposer
@@ -4479,6 +4550,11 @@ class $$LlmModelsTableAnnotationComposer
 
   GeneratedColumn<bool> get isDefault =>
       $composableBuilder(column: $table.isDefault, builder: (column) => column);
+
+  GeneratedColumn<bool> get isOversightDefault => $composableBuilder(
+    column: $table.isOversightDefault,
+    builder: (column) => column,
+  );
 }
 
 class $$LlmModelsTableTableManager
@@ -4514,12 +4590,14 @@ class $$LlmModelsTableTableManager
                 Value<String> displayName = const Value.absent(),
                 Value<bool> isFeatured = const Value.absent(),
                 Value<bool> isDefault = const Value.absent(),
+                Value<bool> isOversightDefault = const Value.absent(),
               }) => LlmModelsCompanion(
                 id: id,
                 modelId: modelId,
                 displayName: displayName,
                 isFeatured: isFeatured,
                 isDefault: isDefault,
+                isOversightDefault: isOversightDefault,
               ),
           createCompanionCallback:
               ({
@@ -4528,12 +4606,14 @@ class $$LlmModelsTableTableManager
                 required String displayName,
                 Value<bool> isFeatured = const Value.absent(),
                 Value<bool> isDefault = const Value.absent(),
+                Value<bool> isOversightDefault = const Value.absent(),
               }) => LlmModelsCompanion.insert(
                 id: id,
                 modelId: modelId,
                 displayName: displayName,
                 isFeatured: isFeatured,
                 isDefault: isDefault,
+                isOversightDefault: isOversightDefault,
               ),
           withReferenceMapper: (p0) => p0
               .map(

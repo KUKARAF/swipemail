@@ -67,6 +67,11 @@ class LlmModels extends Table {
   TextColumn get displayName => text()();
   BoolColumn get isFeatured => boolean().withDefault(const Constant(false))();
   BoolColumn get isDefault => boolean().withDefault(const Constant(false))();
+  // Independent from [isDefault]: [isDefault] marks the decision model used
+  // by `CategorizationAgent`, while [isOversightDefault] marks the model
+  // used by `PromptTweakAgent`'s agentic reasoning over swipe-left
+  // corrections. Both can point at the same or different models.
+  BoolColumn get isOversightDefault => boolean().withDefault(const Constant(false))();
 }
 
 @DriftDatabase(tables: [Accounts, Messages, Topics, FavoriteContacts, PromptAdjustments, LlmModels], daos: [])
@@ -78,7 +83,16 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.memory() : super(NativeDatabase.memory());
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+        onUpgrade: (Migrator m, int from, int to) async {
+          if (from < 2) {
+            await m.addColumn(llmModels, llmModels.isOversightDefault);
+          }
+        },
+      );
 }
 
 LazyDatabase _openConnection() {

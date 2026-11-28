@@ -91,13 +91,12 @@ class _TriageDeckScreenState extends State<TriageDeckScreen> {
             ),
             FilledButton(
               onPressed: () async {
-                final correctedCategory = controller.text.trim();
+                final userText = controller.text.trim();
                 Navigator.of(dialogContext).pop();
-                if (correctedCategory.isEmpty) return;
+                if (userText.isEmpty) return;
                 await PromptTweakAgent(widget.db).applyCorrectionAndRecategorize(
-                  db: widget.db,
                   messageId: message.id,
-                  correctedCategory: correctedCategory,
+                  userText: userText,
                 );
               },
               child: const Text('Submit'),

@@ -62,6 +62,11 @@ class _ModelSettingsScreenState extends State<ModelSettingsScreen> {
     await _refreshModels();
   }
 
+  Future<void> _onSetOversightDefault(String modelId) async {
+    await _registry.setOversightDefaultModel(modelId);
+    await _refreshModels();
+  }
+
   Future<void> _onAddCustomModel() async {
     final modelId = _customModelController.text.trim();
     if (modelId.isEmpty) return;
@@ -124,6 +129,33 @@ class _ModelSettingsScreenState extends State<ModelSettingsScreen> {
                         ? const Chip(label: Text('Default'))
                         : TextButton(
                             onPressed: () => _onSetDefault(model.modelId),
+                            child: const Text('Set default'),
+                          ),
+                  ),
+                const Divider(height: 32),
+                const Text(
+                  'Oversight model (prompt-correction agent)',
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 4),
+                const Text(
+                  'Used when you swipe left and correct a category: this '
+                  'model reasons about your correction and decides what to '
+                  'learn, independently of the decision model above.',
+                  style: TextStyle(fontSize: 12, color: Colors.grey),
+                ),
+                const SizedBox(height: 8),
+                for (final model in _models)
+                  ListTile(
+                    title: Text(model.displayName),
+                    subtitle: Text(model.modelId),
+                    leading: Icon(
+                      model.isFeatured ? Icons.star : Icons.person_outline,
+                    ),
+                    trailing: model.isOversightDefault
+                        ? const Chip(label: Text('Default'))
+                        : TextButton(
+                            onPressed: () => _onSetOversightDefault(model.modelId),
                             child: const Text('Set default'),
                           ),
                   ),

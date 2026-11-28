@@ -9,12 +9,14 @@ class LlmModelInfo {
   final String displayName;
   final bool isFeatured;
   final bool isDefault;
+  final bool isOversightDefault;
 
   const LlmModelInfo({
     required this.modelId,
     required this.displayName,
     this.isFeatured = false,
     this.isDefault = false,
+    this.isOversightDefault = false,
   });
 }
 
@@ -32,6 +34,9 @@ const List<LlmModelInfo> featuredModels = [
     displayName: 'Claude Haiku (latest)',
     isFeatured: true,
     isDefault: true,
+    // Seeded as the initial oversight-agent model too. The two settings are
+    // stored and changeable independently from this point on.
+    isOversightDefault: true,
   ),
   LlmModelInfo(
     modelId: 'qwen3.6-27b',
@@ -68,6 +73,7 @@ class ModelRegistryRepository {
               displayName: model.displayName,
               isFeatured: Value(model.isFeatured),
               isDefault: Value(model.isDefault),
+              isOversightDefault: Value(model.isOversightDefault),
             ),
           );
     }
@@ -98,6 +104,35 @@ class ModelRegistryRepository {
       await _db.update(_db.llmModels).write(const LlmModelsCompanion(isDefault: Value(false)));
       await (_db.update(_db.llmModels)..where((tbl) => tbl.modelId.equals(modelId)))
           .write(const LlmModelsCompanion(isDefault: Value(true)));
+    });
+  }
+
+  /// Returns the model currently marked as the oversight-agent default, if
+  /// any. Used by `PromptTweakAgent` for its reasoning calls, independent
+  /// from [getDefaultModel] (the decision-model default).
+  Future<LlmModel?> getOversightDefaultModel() {
+    return (_db.select(_db.llmModels)
+          ..where((tbl) => tbl.isOversightDefault.equals(true)))
+        .getSingleOrNull();
+  }
+
+  /// Marks [modelId] as the oversight-agent default, clearing the flag on
+  /// all others. Throws a [StateError] if [modelId] is not a registered
+  /// model.
+  Future<void> setOversightDefaultModel(String modelId) async {
+    final target = await (_db.select(_db.llmModels)
+          ..where((tbl) => tbl.modelId.equals(modelId)))
+        .getSingleOrNull();
+    if (target == null) {
+      throw StateError('Model $modelId is not registered');
+    }
+
+    await _db.transaction(() async {
+      await _db
+          .update(_db.llmModels)
+          .write(const LlmModelsCompanion(isOversightDefault: Value(false)));
+      await (_db.update(_db.llmModels)..where((tbl) => tbl.modelId.equals(modelId)))
+          .write(const LlmModelsCompanion(isOversightDefault: Value(true)));
     });
   }
 
