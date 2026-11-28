@@ -239,7 +239,7 @@ class CategorizationAgent {
     // by ascending id, so the last occurrence wins).
     final latestCorrectionByCategory = <String, PromptAdjustment>{};
     for (final adjustment in adjustments) {
-      latestCorrectionByCategory[adjustment.userCorrection] = adjustment;
+      latestCorrectionByCategory[adjustment.category] = adjustment;
     }
 
     for (final entry in latestCorrectionByCategory.entries) {
