@@ -52,6 +52,8 @@ dependencies:
   # LiteLLM gateway HTTP client
   dio: ^5.7.0
 
+  path: ^1.9.0
+
   # Android calendar access for agentic LLM tool calls
   device_calendar: ^4.3.3
 
@@ -71,6 +73,10 @@ dev_dependencies:
   # package. See that file for information about deactivating specific lint
   # rules and activating additional ones.
   flutter_lints: ^6.0.0
+
+  # Drift codegen
+  build_runner: ^2.4.13
+  drift_dev: ^2.22.0
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
