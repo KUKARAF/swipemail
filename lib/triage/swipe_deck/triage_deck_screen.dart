@@ -1,9 +1,11 @@
-import 'package:drift/drift.dart';
+import 'package:drift/drift.dart' hide Column;
 import 'package:flutter/material.dart';
 import 'package:flutter_card_swiper/flutter_card_swiper.dart';
 
 import '../../core/db/app_database.dart';
 import '../../llm/prompt_tweak_agent.dart';
+import '../favorites/favorites_repository.dart';
+import '../topics/topics_repository.dart';
 import 'triage_card.dart';
 
 /// Tinder-style swipe triage deck for a single account's uncategorized
@@ -109,14 +111,29 @@ class _TriageDeckScreenState extends State<TriageDeckScreen> {
   /// Swipe-up hook: ask the user whether to promote the sender to a
   /// favorite contact, or the message into an important topic.
   Future<void> _showPromoteDialog(Message message) async {
+    final topicNameController = TextEditingController(text: message.subject);
+
     await showDialog<void>(
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
           title: const Text('Promote this email'),
-          content: const Text(
-            'Add the sender as a favorite contact, or create an important '
-            'topic from this email?',
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Add the sender as a favorite contact, or create an '
+                'important topic from this email?',
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: topicNameController,
+                decoration: const InputDecoration(
+                  labelText: 'Topic name (used if creating a topic)',
+                ),
+              ),
+            ],
           ),
           actions: [
             TextButton(
@@ -124,27 +141,27 @@ class _TriageDeckScreenState extends State<TriageDeckScreen> {
               child: const Text('Cancel'),
             ),
             TextButton(
-              onPressed: () {
-                // TODO(topics-favorites): replace this placeholder with a
-                // real call into `triage/favorites/` to insert a
-                // `FavoriteContacts` row for `message.fromAddress`
-                // (+ `message.fromName`).
-                debugPrint(
-                  'Add as favorite contact: ${message.fromAddress}',
-                );
+              onPressed: () async {
                 Navigator.of(dialogContext).pop();
+                await addFavorite(
+                  widget.db,
+                  emailAddress: message.fromAddress,
+                  displayName: message.fromName,
+                  biasCategory: 'friends',
+                );
               },
               child: const Text('Add as favorite contact'),
             ),
             FilledButton(
-              onPressed: () {
-                // TODO(topics-favorites): replace this placeholder with a
-                // real call into `triage/topics/` to insert a `Topics` row
-                // derived from `message.subject` / `message.snippet`.
-                debugPrint(
-                  'Create important topic from: ${message.subject}',
-                );
+              onPressed: () async {
+                final topicName = topicNameController.text.trim();
                 Navigator.of(dialogContext).pop();
+                if (topicName.isEmpty) return;
+                await createTopic(
+                  widget.db,
+                  name: topicName,
+                  triggerDescription: message.subject,
+                );
               },
               child: const Text('Create important topic'),
             ),

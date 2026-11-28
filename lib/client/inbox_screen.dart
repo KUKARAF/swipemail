@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 
 import '../core/db/app_database.dart';
 import '../mail/inbox_sync_service.dart';
+import '../triage/favorites/favorites_screen.dart';
 import '../triage/swipe_deck/triage_deck_screen.dart';
+import '../triage/topics/topics_screen.dart';
 
 /// Simple cached-message list for a single account, with pull-to-refresh
 /// IMAP sync via [InboxSyncService].
@@ -49,7 +51,33 @@ class _InboxScreenState extends State<InboxScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Inbox')),
+      appBar: AppBar(
+        title: const Text('Inbox'),
+        actions: [
+          IconButton(
+            tooltip: 'Important topics',
+            icon: const Icon(Icons.label_outline),
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => TopicsScreen(db: widget.db),
+                ),
+              );
+            },
+          ),
+          IconButton(
+            tooltip: 'Favorite contacts',
+            icon: const Icon(Icons.star_outline),
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => FavoritesScreen(db: widget.db),
+                ),
+              );
+            },
+          ),
+        ],
+      ),
       floatingActionButton: FloatingActionButton(
         tooltip: 'Triage deck',
         onPressed: () {
