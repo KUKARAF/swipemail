@@ -17,9 +17,12 @@ automatically on every push to `main` — add this repo in Obtainium to get upda
   verification/CASA process, full read/label/archive/send access.
 - **Decision model.** Every new email is categorized by an LLM (default
   categories: spam, sales pitch, friends, event, billing info, account
-  info/new login, taxes) via a LiteLLM gateway. Default model `claude-haiku`
-  (fast, no hidden reasoning overhead); `qwen3.6-27b` and `qwen4-max` are one
-  tap away, or bring any model.
+  info/new login, taxes) via a LiteLLM gateway. Default decision model
+  `qwen4-max`; `qwen3.6-27b` and `claude-haiku` are one tap away, or bring
+  any model. A separate oversight agent (default `claude-haiku`) reasons
+  about swipe-left corrections and learns rules for the decision model —
+  it's a different model setting from the decision model, picked
+  independently in Model Settings.
 - **Swipe triage.** Right = trust the category. Left = tell the agent what
   it should have been. Up = turn this sender into a favorite contact or
   this email into an always-skipped "important topic".

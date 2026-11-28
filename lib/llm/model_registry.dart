@@ -20,32 +20,32 @@ class LlmModelInfo {
   });
 }
 
-/// The models surfaced by default in model selection UI.
-/// `openrouter/~anthropic/claude-haiku-latest` is the app-wide default until
-/// the user picks something else: it's fast, non-reasoning, and cheap,
-/// unlike `qwen3.6-27b` which emits lengthy hidden chain-of-thought on every
-/// call (tens of seconds per categorization). `mammoth-1` is intentionally
-/// not listed here — it's a decision/classification endpoint, not a
-/// chat-completions model, and the LiteLLM gateway rejects chat-completions
-/// calls against it outright.
+/// The models surfaced by default in model selection UI. Decision-model
+/// default is `alibaba/qwen4-max` (good quality, ~3s/call, minimal hidden
+/// reasoning). Oversight-agent default is
+/// `openrouter/~anthropic/claude-haiku-latest` (fast, no hidden reasoning) —
+/// the two settings are independent from first seed onward. `qwen3.6-27b`
+/// emits lengthy hidden chain-of-thought on every call (tens of seconds per
+/// categorization) so it's featured but not a default for either slot.
+/// `mammoth-1` is intentionally not listed here — it's a
+/// decision/classification endpoint, not a chat-completions model, and the
+/// LiteLLM gateway rejects chat-completions calls against it outright.
 const List<LlmModelInfo> featuredModels = [
+  LlmModelInfo(
+    modelId: 'alibaba/qwen4-max',
+    displayName: 'Qwen 4 Max',
+    isFeatured: true,
+    isDefault: true,
+  ),
   LlmModelInfo(
     modelId: 'openrouter/~anthropic/claude-haiku-latest',
     displayName: 'Claude Haiku (latest)',
     isFeatured: true,
-    isDefault: true,
-    // Seeded as the initial oversight-agent model too. The two settings are
-    // stored and changeable independently from this point on.
     isOversightDefault: true,
   ),
   LlmModelInfo(
     modelId: 'qwen3.6-27b',
     displayName: 'Qwen 3.6 27B',
-    isFeatured: true,
-  ),
-  LlmModelInfo(
-    modelId: 'alibaba/qwen4-max',
-    displayName: 'Qwen 4 Max',
     isFeatured: true,
   ),
 ];

@@ -47,7 +47,7 @@ lib/
     models/                 # Message, Thread, MailAccount
   llm/
     litellm_client.dart     # dio client against https://litellm.osmosis.page
-    model_registry.dart     # default claude-haiku + featured models (qwen3.6-27b, qwen4-max) + custom entry
+    model_registry.dart     # default qwen4-max (decision) + claude-haiku (oversight) + qwen3.6-27b + custom entry
     categorization_agent.dart  # prompt -> category decision
     reply_agent.dart        # AI draft reply, agentic tool-calling
     calendar_tool.dart      # tool definitions exposed to reply_agent (read/create events)
@@ -68,8 +68,8 @@ lib/
    first — skip LLM entirely while a topic is active), favorite contacts (bias
    to `friends` or user-chosen category), and any `prompt_adjustments` learned
    from prior corrections.
-2. LLM call via `litellm_client` using the account's selected model (default
-   `openrouter/~anthropic/claude-haiku-latest`, or user's chosen featured/custom model).
+2. LLM call via `litellm_client` using the decision model (default
+   `alibaba/qwen4-max`, or user's chosen featured/custom model).
 3. Result (category + confidence) stored on the message row, surfaced in the
    swipe deck.
 
