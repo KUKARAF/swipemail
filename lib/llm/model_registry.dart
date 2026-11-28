@@ -1,0 +1,116 @@
+import 'package:drift/drift.dart';
+
+import '../core/db/app_database.dart';
+
+/// Static description of a featured model, used to seed the `llm_models`
+/// table on first run.
+class LlmModelInfo {
+  final String modelId;
+  final String displayName;
+  final bool isFeatured;
+  final bool isDefault;
+
+  const LlmModelInfo({
+    required this.modelId,
+    required this.displayName,
+    this.isFeatured = false,
+    this.isDefault = false,
+  });
+}
+
+/// The models surfaced by default in model selection UI. `qwen3.6-27b` is
+/// the app-wide default until the user picks something else.
+const List<LlmModelInfo> featuredModels = [
+  LlmModelInfo(
+    modelId: 'qwen3.6-27b',
+    displayName: 'Qwen 3.6 27B',
+    isFeatured: true,
+    isDefault: true,
+  ),
+  LlmModelInfo(
+    modelId: 'mammoth-1',
+    displayName: 'Mammoth 1',
+    isFeatured: true,
+  ),
+  LlmModelInfo(
+    modelId: 'openrouter/~anthropic/claude-haiku-latest',
+    displayName: 'Claude Haiku (latest)',
+    isFeatured: true,
+  ),
+  LlmModelInfo(
+    modelId: 'alibaba/qwen4-max',
+    displayName: 'Qwen 4 Max',
+    isFeatured: true,
+  ),
+];
+
+/// Repository backed by the Drift `LlmModels` table: seeds the featured
+/// models, tracks which model is the current default, and allows adding
+/// arbitrary custom model ids.
+class ModelRegistryRepository {
+  final AppDatabase _db;
+
+  ModelRegistryRepository(this._db);
+
+  /// Inserts the featured models if they are not already present. Safe to
+  /// call on every app start.
+  Future<void> seedFeaturedModels() async {
+    for (final model in featuredModels) {
+      final existing = await (_db.select(_db.llmModels)
+            ..where((tbl) => tbl.modelId.equals(model.modelId)))
+          .getSingleOrNull();
+      if (existing != null) continue;
+
+      await _db.into(_db.llmModels).insert(
+            LlmModelsCompanion.insert(
+              modelId: model.modelId,
+              displayName: model.displayName,
+              isFeatured: Value(model.isFeatured),
+              isDefault: Value(model.isDefault),
+            ),
+          );
+    }
+  }
+
+  /// Returns all registered models (featured and custom).
+  Future<List<LlmModel>> getAllModels() {
+    return _db.select(_db.llmModels).get();
+  }
+
+  /// Returns the model currently marked as default, if any.
+  Future<LlmModel?> getDefaultModel() {
+    return (_db.select(_db.llmModels)..where((tbl) => tbl.isDefault.equals(true)))
+        .getSingleOrNull();
+  }
+
+  /// Marks [modelId] as the default model, clearing the flag on all others.
+  /// Throws a [StateError] if [modelId] is not a registered model.
+  Future<void> setDefaultModel(String modelId) async {
+    final target = await (_db.select(_db.llmModels)
+          ..where((tbl) => tbl.modelId.equals(modelId)))
+        .getSingleOrNull();
+    if (target == null) {
+      throw StateError('Model $modelId is not registered');
+    }
+
+    await _db.transaction(() async {
+      await _db.update(_db.llmModels).write(const LlmModelsCompanion(isDefault: Value(false)));
+      await (_db.update(_db.llmModels)..where((tbl) => tbl.modelId.equals(modelId)))
+          .write(const LlmModelsCompanion(isDefault: Value(true)));
+    });
+  }
+
+  /// Adds a fully custom model by an arbitrary string id (e.g. a raw
+  /// LiteLLM model name the user types in). Not marked featured or default.
+  Future<void> addCustomModel({required String modelId, required String displayName}) async {
+    await _db.into(_db.llmModels).insert(
+          LlmModelsCompanion.insert(
+            modelId: modelId,
+            displayName: displayName,
+            isFeatured: const Value(false),
+            isDefault: const Value(false),
+          ),
+          mode: InsertMode.insertOrIgnore,
+        );
+  }
+}
